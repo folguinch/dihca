@@ -28,7 +28,7 @@ from common_paths import RESULTS, CONFIGS, FIGURES
 #MOLECULES = ('c-HCOOH',)
 #MOLECULES = ('HNCO',)
 #MOLECULES = ('CH2(OD)CHO',)
-MOLECULES = ('SO',)
+MOLECULES = ('SO', 'CH3OH', 'CH3CN') #, 'CH3CHO', 'CH3OCHO')
 
 # Source lists:
 #SOURCES_970 = ('G10.62-0.38', 'G11.1-0.12', 'G11.92-0.61',
@@ -59,84 +59,29 @@ MOLECULES = ('SO',)
 #SOURCES = WITH_K8
 #SOURCES = ('G333.23-0.06_alma3b', )
 SOURCES = {
-    'NGC_6334_I_N': (8,),
+    'NGC_6334_I_N': (9, 14),
 }
 
 # Source-specific half widths
 HWIDTHS = {
-    'G11.92-0.61': {
-        'hmc1': {
-            'CH3OH': 16,
-            'CH3CN': 25,
-            },
-        'hmc2': {
-            'CH3OH': 12,
-            'CH3CN': 12,
-            },
-        'hmc3': {
-            'CH3OH': 12,
-            'CH3CN': 12,
-            },
-        },
-    'G29.96-0.02': 20,
-    'G333.12-0.56': {
-        'hmc1': {
-            'CH3OH': 17,
-            'CH3CN': 17,
-            },
-        'hmc2': {
-            'CH3OH': 15,
-            'CH3CN': 15,
-            },
-        },
-    'G335.579-0.272': 20,
-    'G335.78+0.17': {
-        'hmc1': {
-            'CH3OH': 22,
-            },
-        'hmc2': {
-            'CH3OH': 20,
-            },
-        },
-    'G343.12-0.06': 10,
-    'IRAS_165623959': {
-        'hmc1': {
-            'CH3OH': 15,
-            'CH3CN': 15,
-            },
-        'hmc2': {
-            'CH3OH': 12,
-            'CH3CN': 12,
-            },
-        },
-    'IRAS_180891732': {
-        'hmc1': {
-            'CH3OH': 15,
-            'CH3CN': 20,
-            },
-        'hmc2': {
-            'CH3OH': 10,
-            'CH3CN': 15,
-            },
-        },
     'NGC_6334_I_N': {
-        'alma1': {
+        'ALMAe2': {
             'CH3OH': 15,
             'CH3CN': 15,
             },
-        'alma2': {
+        'ALMAe1': {
             'CH3OH': 15,
             'CH3CN': 15,
             },
-        'alma6': {
+        'ALMAe8': {
             'CH3OH': 20,
             'CH3CN': 20,
             },
-        'alma4': {
+        'ALMAe9': {
             'CH3OH': 15,
             'CH3CN': 15,
             },
-        'alma11': {
+        'ALMAe14': {
             'CH3OH': 15,
             'CH3CN': 15,
             },
@@ -165,27 +110,27 @@ LINE_LISTS = {
 
 # Molecules and transitions of interest
 LINE_TRANSITIONS = {
-    'CH3OH': (#'4(2,3)-5(1,4)A,vt=0',       #spw0
-              #'5(4,2)-6(3,3)E,vt=0',
+    'CH3OH': ('4(2,3)-5(1,4)A,vt=0',       #spw0
+              '5(4,2)-6(3,3)E,vt=0',
               '18(3,15)-17(4,14)A,vt=0',
-              #'10(2,9)-9(3,6)A,vt=0',      #spw1
-              #'10(2,8)-9(3,7)A,vt=0',
-              #'18(3,16)-17(4,13)A,vt=0',
-              #'4(-2,3)-3(-1,2)E,vt=0',      #spw2
-              #'5(-1,4)-4(-2,3)E,vt=0',
-              #'20(-1,19)-20(-0,20)E,vt=0',
-              #'8(-0,8)-7(-1,6)E,vt=0',     #spw3
-              #'23(-5,18)-22(-6,17)E,vt=0',
-              #'25(-3,23)-24(-4,20)E,vt=0',
-              #'6(1,5)-7(2,6)--,vt=1',      # other
-              #'13(3,10)-14(4,10)A,vt=2',
-              #'34(-13,22)-33(-11,22)E,vt=0-vt=1',
+              '10(2,9)-9(3,6)A,vt=0',      #spw1
+              '10(2,8)-9(3,7)A,vt=0',
+              '18(3,16)-17(4,13)A,vt=0',
+              '4(-2,3)-3(-1,2)E,vt=0',      #spw2
+              '5(-1,4)-4(-2,3)E,vt=0',
+              '20(-1,19)-20(-0,20)E,vt=0',
+              '8(-0,8)-7(-1,6)E,vt=0',     #spw3
+              '23(-5,18)-22(-6,17)E,vt=0',
+              '25(-3,23)-24(-4,20)E,vt=0',
+              '6(1,5)-7(2,6)--,vt=1',      # other
+              '13(3,10)-14(4,10)A,vt=2',
+              '34(-13,22)-33(-11,22)E,vt=0-vt=1',
               ),
     '(13)CH3OH': (#'10(2,8)-9(3,7)++',
                   '5(1,5)-4(1,4)++',),
     'CH3CN': (#'12(0)-11(0)',
               #'12(1)-11(1)',
-              #'12(2)-11(2)',
+              '12(2)-11(2)',
               '12(3)-11(3)',
               #'12(4)-11(4)',
               #'12(8)-11(8)'
@@ -224,6 +169,7 @@ SAVED_MOLS = {
     'HNCO': MOL_DIR / 'hnco.json',
     'CH2(OD)CHO': MOL_DIR / 'glycolaldehyde.json',
     'SO': MOL_DIR / 'so.json',
+    'SiO': MOL_DIR / 'sio.json',
 }
 
 def search_molecule(source, molecule, array, line_filter=None):
@@ -323,6 +269,7 @@ def crop_line(source: Source,
                 try:
                     print(f'Working on cube: {cube}')
                     moldir.mkdir(parents=True, exist_ok=True)
+                    print(mol)
                     subcube_extractor(flags + [cube, f'{out_cube}'])
                     processed.append(qns)
                 except NoTransitionError:
@@ -355,10 +302,13 @@ def moments(source: Source,
                 # Some values
                 cube = src_cfg['file']
                 norm_qns = normalize_qns(qns)
-                chanwidth = int(src_cfg['chan_width'].split()[0])
+                chanwidth = int(src_cfg.get('chan_width',
+                                            fallback='488').split()[0])
                 half_width = HWIDTHS.get(source.name, half_width_def[chanwidth])
                 try:
                     half_width = half_width[hmc][mol]
+                except KeyError:
+                    half_width = half_width_def[chanwidth]
                 except TypeError:
                     pass
                 
@@ -447,10 +397,15 @@ def pv_maps(source: Source,
     rotation = (source.config_file.parent /
                 'pvmaps' /
                 f'{source.name}_{hmc}_rotation.cfg')
+    outflow = (source.config_file.parent /
+               'pvmaps' /
+               f'{source.name}_{hmc}_out.cfg')
     output = outdir / f'{hmc}_pvmaps'
     output.mkdir(parents=True, exist_ok=True)
     if rotation.is_file():
         pv_rotation(rotation, source, output)
+    if outflow.is_file():
+        pv_rotation(outflow, source, output)
 
 def pv_rotation(pvconfig: Path,
                 source: Source,
@@ -468,7 +423,7 @@ def split_moments(source: Source,
                   hmc: str,
                   outdir: Path,
                   array: str,
-                  molecules: Sequence = MOLECULES):
+                  molecules: Sequence = ['SiO']): #MOLECULES):
     """Calulate moment zero maps either side of line."""
     chansep_def = {488: 5, 976: 3}
     chanwidth_def = {488: 6, 976: 3}
@@ -484,7 +439,8 @@ def split_moments(source: Source,
         for src_cfg in configs_with_mol:
             # Some values
             cube = src_cfg['file']
-            width = int(src_cfg['chan_width'].split()[0])
+            width = int(src_cfg.get('chan_width',
+                                    fallback='488').split()[0])
             chansep = chansep_def[width]
             chanwidth = chanwidth_def[width]
             bandwidth = bandwidth_def[width]
@@ -504,6 +460,7 @@ def split_moments(source: Source,
             basedir = outdir / f'{hmc}_split_moments'
             moldir = (basedir / norm_mol /
                       f'split{chansep}_width{chanwidth}_range{bandwidth}')
+            print(flags)
             moving_moments(flags + [f'{bandwidth}', f'{moldir}', cube])
 
 def peak_maps(source,
@@ -610,10 +567,10 @@ if __name__ == '__main__':
     #    8: line_cube,
     }
     #skip = [3, 4]
-    skip = [1, 2, 3, 4, 5]
+    skip = [1, 2, 3, 5, 6]
     #skip = [4]
     #skip = []
-    array = 'c5c8'
+    array = 'c5c8c9'
 
     # Read sources from command line
     sources = SOURCES
