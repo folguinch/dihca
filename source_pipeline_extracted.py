@@ -29,6 +29,7 @@ from common_paths import RESULTS, CONFIGS, FIGURES
 #MOLECULES = ('HNCO',)
 #MOLECULES = ('CH2(OD)CHO',)
 MOLECULES = ('SO', 'CH3OH', 'CH3CN') #, 'CH3CHO', 'CH3OCHO')
+SPLIT_MOLS = ('SO', 'SiO')
 
 # Source lists:
 #SOURCES_970 = ('G10.62-0.38', 'G11.1-0.12', 'G11.92-0.61',
@@ -423,7 +424,8 @@ def split_moments(source: Source,
                   hmc: str,
                   outdir: Path,
                   array: str,
-                  molecules: Sequence = ['SiO']): #MOLECULES):
+                  #molecules: Sequence = ('SiO',)): #MOLECULES):
+                  molecules: Sequence = ('CH3OH',)): #MOLECULES):
     """Calulate moment zero maps either side of line."""
     chansep_def = {488: 5, 976: 3}
     chanwidth_def = {488: 6, 976: 3}
@@ -434,6 +436,10 @@ def split_moments(source: Source,
         # Find what molecules are in the source
         configs_with_mol = search_molecule(source, mol, array)
         norm_mol = mol.replace('(', '').replace(')', '')
+
+        # Specifc for COMs
+        if mol not in SPLIT_MOLS:
+            chansep_def = {488: 1, 976: 1}
 
         # Iterate configs
         for src_cfg in configs_with_mol:
@@ -567,7 +573,7 @@ if __name__ == '__main__':
     #    8: line_cube,
     }
     #skip = [3, 4]
-    skip = [1, 2, 3, 5, 6]
+    skip = [1, 2, 3, 5]
     #skip = [4]
     #skip = []
     array = 'c5c8c9'
