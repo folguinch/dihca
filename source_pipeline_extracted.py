@@ -398,6 +398,9 @@ def pv_maps(source: Source,
     rotation = (source.config_file.parent /
                 'pvmaps' /
                 f'{source.name}_{hmc}_rotation.cfg')
+    rotation_model = (source.config_file.parent /
+                      'pvmaps' /
+                      f'{source.name}_{hmc}_rotation_model.cfg')
     outflow = (source.config_file.parent /
                'pvmaps' /
                f'{source.name}_{hmc}_out.cfg')
@@ -405,6 +408,8 @@ def pv_maps(source: Source,
     output.mkdir(parents=True, exist_ok=True)
     if rotation.is_file():
         pv_rotation(rotation, source, output)
+    if rotation_model.is_file():
+        pv_rotation(rotation_model, source, output)
     if outflow.is_file():
         pv_rotation(outflow, source, output)
 
@@ -425,7 +430,7 @@ def split_moments(source: Source,
                   outdir: Path,
                   array: str,
                   #molecules: Sequence = ('SiO',)): #MOLECULES):
-                  molecules: Sequence = ('CH3OH',)): #MOLECULES):
+                  molecules: Sequence = ('CH3OH', 'SiO', 'SO')): #MOLECULES):
     """Calulate moment zero maps either side of line."""
     chansep_def = {488: 5, 976: 3}
     chanwidth_def = {488: 6, 976: 3}
@@ -465,7 +470,7 @@ def split_moments(source: Source,
             dir_suff = f'{mol}_split{chansep}_{chanwidth}'
             basedir = outdir / f'{hmc}_split_moments'
             moldir = (basedir / norm_mol /
-                      f'split{chansep}_width{chanwidth}_range{bandwidth}')
+                      f'split{chansep}_width{chanwidth}_range{bandwidth}_{src_cfg.name}')
             print(flags)
             moving_moments(flags + [f'{bandwidth}', f'{moldir}', cube])
 
