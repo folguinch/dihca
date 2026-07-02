@@ -17,7 +17,7 @@ STEPS = {
     5: 'streamers'
 }
 BY_GROUP = False
-FIGSETS = True
+FIGSETS = False
 
 def by_source(sources, config_dir, skip, flags, filters=None):
     # Iterate over sources
@@ -29,6 +29,7 @@ def by_source(sources, config_dir, skip, flags, filters=None):
                 continue
             plot_dir = FIGURES / source / PLOT_TYPE
             plot_dir.mkdir(parents=True, exist_ok=True)
+            print(config_dir)
             for config in config_dir.glob(f'{source}_{val}_*.cfg'):
                 if filters is not None:
                     toskip = False
