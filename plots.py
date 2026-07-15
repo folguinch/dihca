@@ -6,7 +6,7 @@ from tile_plotter.plotter import plotter
 
 from common_paths import CONFIGS, FIGURES
 
-SKIP = [2, 4, 3, 5]
+SKIP = [1, 2, 3, 5, 6]
 PLOT_TYPE = 'papers'
 #PLOT_TYPE = 'posters'
 STEPS = {
@@ -14,7 +14,8 @@ STEPS = {
     2: 'moments',
     3: 'split_moments',
     4: 'pv_maps',
-    5: 'streamers'
+    5: 'streamers',
+    6: 'avg_moments',
 }
 BY_GROUP = False
 FIGSETS = False
@@ -29,7 +30,6 @@ def by_source(sources, config_dir, skip, flags, filters=None):
                 continue
             plot_dir = FIGURES / source / PLOT_TYPE
             plot_dir.mkdir(parents=True, exist_ok=True)
-            print(config_dir)
             for config in config_dir.glob(f'{source}_{val}_*.cfg'):
                 if filters is not None:
                     toskip = False
