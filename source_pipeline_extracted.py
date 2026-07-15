@@ -60,7 +60,8 @@ SPLIT_MOLS = ('SO', 'SiO')
 #SOURCES = WITH_K8
 #SOURCES = ('G333.23-0.06_alma3b', )
 SOURCES = {
-    'NGC_6334_I_N': (9, 14),
+    #'NGC_6334_I_N': (9, '9in', 14, '14in'),
+    'NGC_6334_I_N': (9, ), #'9in', '14in'),
 }
 
 # Source-specific half widths
@@ -394,24 +395,28 @@ def pv_maps(source: Source,
             outdir: Path,
             array: str):
     """Calculate different types of PV maps."""
-    # Search for configs
-    rotation = (source.config_file.parent /
-                'pvmaps' /
-                f'{source.name}_{hmc}_rotation.cfg')
-    rotation_model = (source.config_file.parent /
-                      'pvmaps' /
-                      f'{source.name}_{hmc}_rotation_model.cfg')
-    outflow = (source.config_file.parent /
-               'pvmaps' /
-               f'{source.name}_{hmc}_out.cfg')
+    # Iter configs
+    configs = source.config_file.parent / 'pvmaps'
     output = outdir / f'{hmc}_pvmaps'
     output.mkdir(parents=True, exist_ok=True)
-    if rotation.is_file():
-        pv_rotation(rotation, source, output)
-    if rotation_model.is_file():
-        pv_rotation(rotation_model, source, output)
-    if outflow.is_file():
-        pv_rotation(outflow, source, output)
+    for pvconfig in configs.glob(f'{source.name}_{hmc}_*.cfg'):
+        pv_extractor(pvconfig, source, output, recenter=True)
+    #rotation = (source.config_file.parent /
+    #            'pvmaps' /
+    #            f'{source.name}_{hmc}_rotation.cfg')
+    #rotation_model = (source.config_file.parent /
+    #                  'pvmaps' /
+    #                  f'{source.name}_{hmc}_rotation_model.cfg')
+    #outflow = (source.config_file.parent /
+    #           'pvmaps' /
+    #           f'{source.name}_{hmc}_out.cfg')
+    #if rotation.is_file():
+    #    pv_extractor(rotation, source, outdir, recenter=True)
+    #    pv_rotation(rotation, source, output)
+    #if rotation_model.is_file():
+    #    pv_rotation(rotation_model, source, output)
+    #if outflow.is_file():
+    #    pv_rotation(outflow, source, output)
 
 def pv_rotation(pvconfig: Path,
                 source: Source,
@@ -432,8 +437,10 @@ def split_moments(source: Source,
                   #molecules: Sequence = ('SiO',)): #MOLECULES):
                   molecules: Sequence = ('CH3OH', 'SiO', 'SO')): #MOLECULES):
     """Calulate moment zero maps either side of line."""
-    chansep_def = {488: 5, 976: 3}
-    chanwidth_def = {488: 6, 976: 3}
+    #chansep_def = {488: 5, 976: 3}
+    #chanwidth_def = {488: 6, 976: 3}
+    chansep_def = {488: 0, 976: 3}
+    chanwidth_def = {488: 3, 976: 3}
     bandwidth_def = {488: 80, 976: 40}
 
     # Calculate split moments
@@ -444,7 +451,8 @@ def split_moments(source: Source,
 
         # Specifc for COMs
         if mol not in SPLIT_MOLS:
-            chansep_def = {488: 1, 976: 1}
+            chansep_def = {488: 0, 976: 0}
+            chanwidth_def = {488: 3, 976: 2}
 
         # Iterate configs
         for src_cfg in configs_with_mol:
@@ -578,7 +586,7 @@ if __name__ == '__main__':
     #    8: line_cube,
     }
     #skip = [3, 4]
-    skip = [1, 2, 3, 5]
+    skip = [1, 2, 3, 5, 6]
     #skip = [4]
     #skip = []
     array = 'c5c8c9'
