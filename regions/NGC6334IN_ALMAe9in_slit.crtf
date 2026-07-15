@@ -1,0 +1,2 @@
+#CRTFv0 CASA Region Text Format version 0
+rotbox [[260.22878281deg, -35.75161943deg], [0.2000arcsec, 0.7000arcsec], 50.00000000deg] coord=ICRS, corr=[I], linewidth=2, linestyle=-, symsize=1, symthick=1, color=2ee6d6, font=Helvetica, fontsize=10, fontstyle=normal, usetex=false, label="ALMAe9in", labelcolor=2ee6d6, labelpos=top
