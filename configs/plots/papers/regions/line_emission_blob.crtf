@@ -1,0 +1,2 @@
+#CRTFv0 CASA Region Text Format version 0
+ellipse [[260.22868126deg, -35.75170803deg], [0.7537arcsec, 0.8371arcsec], 0.00000000deg] coord=ICRS, corr=[I], linewidth=2, linestyle=-, fontsize=10, fontstyle=bold
