@@ -1,0 +1,2 @@
+#CRTFv0 CASA Region Text Format version 0
+ellipse [[260.22861139deg, -35.75177836deg], [0.1265arcsec, 0.1986arcsec], 42.32497025deg] coord=ICRS, corr=[I], linewidth=2, linestyle=--, symsize=1, symthick=1, color=2ee6d6, font=Helvetica, fontsize=10, fontstyle=normal, usetex=false, label="Fitting result: Component #2", labelcolor=2ee6d6, labelpos=top
