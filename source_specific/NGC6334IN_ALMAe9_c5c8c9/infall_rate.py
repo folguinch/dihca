@@ -1,0 +1,103 @@
+from pathlib import Path
+
+import numpy as np
+import astropy.units as u
+from astropy.io import fits
+from astropy.wcs import WCS
+from regions import Regions
+from astropy.stats import sigma_clip
+
+mu = 2.8
+mH = (1.008 * u.u).cgs
+
+def get_stats(data, unit):
+    total = np.ma.sum(data) * unit
+    mean = np.ma.mean(data) * unit
+    median = np.ma.median(data) * unit
+    clipped_data = sigma_clip(np.log10(data),
+                              cenfunc=np.ma.median,
+                              stdfunc=np.ma.std,
+                              masked=True,
+                              maxiters=None)
+    total_clipped = np.ma.sum(10**clipped_data) * unit
+
+    print(f'Total: {total:.3e}')
+    print(f'Mean: {mean:.3e}')
+    print(f'Median: {median:.3e}')
+    print(f'Total clipped: {total_clipped:.3e}')
+    print(f'Data size: {data.size}')
+    print(f'Total mask data: {np.sum(data.mask)}')
+    print(f'Total mask clipped: {np.sum(clipped_data.mask)}')
+
+    return total, mean, median, total_clipped
+
+def mass_from_colden(estimates, pixarea, nmask, distance, abundance):
+    total, mean, median, total_clipped = estimates
+    m1 = mu * mH * distance**2 * pixarea / u.sr * abundance * total
+    m2 = mu * mH * distance**2 * pixarea / u.sr * abundance * mean * nmask
+    m3 = mu * mH * distance**2 * pixarea / u.sr * abundance * median * nmask
+    m4 = mu * mH * distance**2 * pixarea / u.sr * abundance * total_clipped
+
+    print('Mass estimates:')
+    print(f'From total: ', m1.to(u.M_sun))
+    print(f'From mean: ', m2.to(u.M_sun))
+    print(f'From median: ', m3.to(u.M_sun))
+    print(f'From clipped: ', m4.to(u.M_sun))
+
+    return m1, m2, m3, m4
+
+def infall_rate(masses, gradient, distance):
+    m1, m2, m3, m4 = masses
+    grad = gradient * u.arcsec / distance.to(u.pc).value / u.au
+    #grad = gradient / (u.km/u.s)
+    #grad = 1/((1/grad).to(u.pc, equivalencies=u.parallax())) * u.km/u.s
+    #grad = gradient
+    ir1 = grad * m1
+    ir2 = grad * m2
+    ir3 = grad * m3
+    ir4 = grad * m4
+
+    print('Infall rates estimates:')
+    print(f'From total: ', ir1.to(u.M_sun/u.yr))
+    print(f'From mean: ', ir2.to(u.M_sun/u.yr))
+    print(f'From median: ', ir3.to(u.M_sun/u.yr))
+    print(f'From clipped: ', ir4.to(u.M_sun/u.yr))
+
+regions = Path('../../regions')
+results = Path('../../../spectuner/pixel-pixel/CH3OH_fit/CH3OH_v0/N_tot.fits')
+methanol_mask = Path('../../../results/NGC_6334_I_N/c5c8c9/per_hot_core')
+
+#sources = {'ALMAe9': 414.8337809 * u.km/u.s/u.pc}
+sources = {'ALMAe9': 2.7 * u.km/u.s/u.arcsec,
+           'ALMAe14': 2.6 * u.km/u.s/u.arcsec}
+distance = 1.35 * u.kpc
+abundance = 1E6
+img = fits.open(results)[0]
+unit = u.Unit(img.header['BUNIT'])
+print(img.data.shape[-2:])
+wcs = WCS(img, naxis=2)
+pixarea = wcs.proj_plane_pixel_area().to(u.sr)
+
+methanol_mask = methanol_mask / 'cold_methanol_5sigma_mask.fits'
+methanol_mask = fits.open(methanol_mask)[0].data
+methanol_mask = methanol_mask < 0.5
+
+for src, gradient in sources.items():
+    print(f'Source: {src}')
+    region = regions / f'NGC6334IN_{src}in_slit.crtf'
+    reg = Regions.read(region, format='crtf')[0]
+    pix_reg = reg.to_pixel(wcs)
+
+    mask = pix_reg.to_mask().to_image(img.data.shape[-2:])
+    masked_data = np.ma.array(img.data, mask=~mask.astype(bool))
+    
+    print('Using region mask:')
+    estimates = get_stats(masked_data, unit)
+    masses = mass_from_colden(estimates, pixarea, np.sum(mask), distance,
+                              abundance)
+    infall_rate(masses, gradient, distance)
+
+    print('-' * 80)
+
+
+
