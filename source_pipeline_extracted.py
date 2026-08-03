@@ -60,8 +60,8 @@ SPLIT_MOLS = ('SO', 'SiO')
 #SOURCES = WITH_K8
 #SOURCES = ('G333.23-0.06_alma3b', )
 SOURCES = {
-    #'NGC_6334_I_N': (9, '9in', 14, '14in'),
-    'NGC_6334_I_N': (9, ), #'9in', '14in'),
+    'NGC_6334_I_N': ('9in', '14in'),
+    #'NGC_6334_I_N': (9, ), #'9in', '14in'),
 }
 
 # Source-specific half widths
@@ -586,7 +586,7 @@ if __name__ == '__main__':
     #    8: line_cube,
     }
     #skip = [3, 4]
-    skip = [3, 4, 5, 6]
+    skip = [1, 2, 3, 5, 6]
     #skip = [4]
     #skip = []
     array = 'c5c8c9'
