@@ -20,34 +20,45 @@ def get_stats(data, unit):
                               masked=True,
                               maxiters=None)
     total_clipped = np.ma.sum(10**clipped_data) * unit
+    std = np.ma.std(data)
+    std_clip = np.ma.std(10**clipped_data)
+    ndata = np.sum(~data.mask)
+    ndata_clip = np.sum(~clipped_data.mask)
+    err_total = np.sqrt(ndata) * std * unit
+    err_clip = np.sqrt(ndata_clip) * std_clip * unit
+    std = std * unit
 
-    print(f'Total: {total:.3e}')
-    print(f'Mean: {mean:.3e}')
+    print(f'Total: {total:.3e} +/- {err_total:.1e}')
+    print(f'Mean: {mean:.3e} +/- {std:.1e}')
     print(f'Median: {median:.3e}')
-    print(f'Total clipped: {total_clipped:.3e}')
+    print(f'Total clipped: {total_clipped:.3e} +/- {err_clip:.1e}')
     print(f'Data size: {data.size}')
     print(f'Total mask data: {np.sum(data.mask)}')
     print(f'Total mask clipped: {np.sum(clipped_data.mask)}')
 
-    return total, mean, median, total_clipped
+    return total, mean, median, total_clipped, err_total, std, err_clip
 
 def mass_from_colden(estimates, pixarea, nmask, distance, abundance):
-    total, mean, median, total_clipped = estimates
+    total, mean, median, total_clipped, err_total, std, err_clip = estimates
     m1 = mu * mH * distance**2 * pixarea / u.sr * abundance * total
     m2 = mu * mH * distance**2 * pixarea / u.sr * abundance * mean * nmask
     m3 = mu * mH * distance**2 * pixarea / u.sr * abundance * median * nmask
     m4 = mu * mH * distance**2 * pixarea / u.sr * abundance * total_clipped
+    m1_err = mu * mH * distance**2 * pixarea / u.sr * abundance * err_total
+    m2_err = (mu * mH * distance**2 * pixarea / u.sr * abundance * std *
+              np.sqrt(nmask))
+    m4_err =  mu * mH * distance**2 * pixarea / u.sr * abundance * err_clip
 
     print('Mass estimates:')
-    print(f'From total: ', m1.to(u.M_sun))
-    print(f'From mean: ', m2.to(u.M_sun))
+    print(f'From total: ', m1.to(u.M_sun), '+/', m1_err.to(u.M_sun))
+    print(f'From mean: ', m2.to(u.M_sun),  '+/-', m2_err.to(u.M_sun))
     print(f'From median: ', m3.to(u.M_sun))
-    print(f'From clipped: ', m4.to(u.M_sun))
+    print(f'From clipped: ', m4.to(u.M_sun), '+/-', m4_err.to(u.M_sun))
 
-    return m1, m2, m3, m4
+    return m1, m2, m3, m4, m1_err, m2_err, m4_err
 
 def infall_rate(masses, gradient, distance):
-    m1, m2, m3, m4 = masses
+    m1, m2, m3, m4, m1_err, m2_err, m4_err = masses
     grad = gradient * u.arcsec / distance.to(u.pc).value / u.au
     #grad = gradient / (u.km/u.s)
     #grad = 1/((1/grad).to(u.pc, equivalencies=u.parallax())) * u.km/u.s
@@ -56,12 +67,17 @@ def infall_rate(masses, gradient, distance):
     ir2 = grad * m2
     ir3 = grad * m3
     ir4 = grad * m4
+    ir1_err = grad * m1_err
+    ir2_err = grad * m2_err
+    ir4_err = grad * m4_err
 
     print('Infall rates estimates:')
-    print(f'From total: ', ir1.to(u.M_sun/u.yr))
-    print(f'From mean: ', ir2.to(u.M_sun/u.yr))
+    print(f'From total: ', ir1.to(u.M_sun/u.yr), '+/-',
+          ir1_err.to(u.M_sun/u.yr))
+    print(f'From mean: ', ir2.to(u.M_sun/u.yr), '+/-', ir2_err.to(u.M_sun/u.yr))
     print(f'From median: ', ir3.to(u.M_sun/u.yr))
-    print(f'From clipped: ', ir4.to(u.M_sun/u.yr))
+    print(f'From clipped: ', ir4.to(u.M_sun/u.yr), '+/-',
+          ir4_err.to(u.M_sun/u.yr))
 
 regions = Path('../../regions')
 results = Path('../../../spectuner/pixel-pixel/CH3OH_fit/CH3OH_v0/N_tot.fits')
@@ -71,7 +87,7 @@ methanol_mask = Path('../../../results/NGC_6334_I_N/c5c8c9/per_hot_core')
 sources = {'ALMAe9': 2.7 * u.km/u.s/u.arcsec,
            'ALMAe14': 2.6 * u.km/u.s/u.arcsec}
 distance = 1.35 * u.kpc
-abundance = 1E6
+abundance = 1E5
 img = fits.open(results)[0]
 unit = u.Unit(img.header['BUNIT'])
 print(img.data.shape[-2:])
