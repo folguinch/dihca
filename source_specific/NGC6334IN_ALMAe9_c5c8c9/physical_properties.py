@@ -1,6 +1,8 @@
 from pathlib import Path
 
+from astropy.io import fits
 from astropy.modeling import models
+from astropy.wcs import WCS
 from radio_beam import Beam
 from regions import Regions
 import astropy.constants as ct
@@ -40,13 +42,14 @@ def opt_depth(fpeak, temp, beam):
 
     return tau_peak
 
-def corr_mass(fnu, fpeak, temp, beam):
+def corr_mass(fnu, fpeak, temp, beam, dist):
     # Calculate mass corected by dust opacity at peak
     tau_peak = opt_depth(fpeak, temp, beam)
     mass = thin_mass(fnu, temp, dist)
     bb = models.BlackBody(temperature=temp)
 
     mass_corr = tau_peak * mass * beam.sr * bb(wav) / fpeak
+    mass_corr = mass_corr.to(u.M_sun)
 
     return mass_corr, mass, tau_peak
 
@@ -75,35 +78,35 @@ sources = {
         'fnu': 18.9 * u.mJy,
         'maj': 83 * u.mas,
         'min': 62 * u.mas,
-        'region': 'ALMAe9_fit_hogbom_component1.crtf',
+        'region': 'NGC6334IN_ALMAe9_fit_hogbom_component1.crtf',
     },
     'ALMAe9_c2': {
         'fpeak': 0.9 * u.mJy,
         'fnu': 93.0 * u.mJy,
         'maj': 253 * u.mas,
         'min': 397 * u.mas,
-        'region': 'ALMAe9_fit_hogbom_component2.crtf',
+        'region': 'NGC6334IN_ALMAe9_fit_hogbom_component2.crtf',
     },
     'ALMAe14_c1': {
         'fpeak': 3.0 * u.mJy,
         'fnu': 5.8 * u.mJy,
         'maj': 44 * u.mas,
         'min': 41 * u.mas,
-        'region': 'ALMAe14_fit_hogbom_component1.crtf',
+        'region': 'NGC6334IN_ALMAe14_fit_hogbom_component1.crtf',
     },
     'ALMAe14_c2': {
         'fpeak': 0.3 * u.mJy,
         'fnu': 15.3 * u.mJy,
         'maj': 239 * u.mas,
         'min': 186 * u.mas,
-        'region': 'ALMAe14_fit_hogbom_component2.crtf',
+        'region': 'NGC6334IN_ALMAe14_fit_hogbom_component2.crtf',
     },
     'ALMAe39': {
         'fpeak': 1.3 * u.mJy,
         'fnu': 3.1 * u.mJy,
         'maj': 59 * u.mas,
         'min': 38 * u.mas,
-        'region': 'ALMAe39_fit_hogbom.crtf',
+        'region': 'NGC6334IN_ALMAe39_fit_hogbom.crtf',
     },
 }
 
@@ -130,7 +133,7 @@ for src, info in sources.items():
     print(f'Mean temperature: {mean_temp}')
     print(f'Median temperature: {median_temp}')
     mass_corr, mass, tau_peak = corr_mass(info['fnu'], info['fpeak'],
-                                          median_temp, beam)
+                                          median_temp, beam, distance)
     print(f'Optically thin mass: {mass}')
     print(f'Corrected mass: {mass_corr}')
     print(f'Optical depth: {tau_peak}')
