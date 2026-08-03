@@ -586,7 +586,7 @@ if __name__ == '__main__':
     #    8: line_cube,
     }
     #skip = [3, 4]
-    skip = [1, 2, 3, 5, 6]
+    skip = [3, 4, 5, 6]
     #skip = [4]
     #skip = []
     array = 'c5c8c9'
