@@ -57,7 +57,7 @@ continuum = [basedir / 'NGC6334_concat_continuum_sigmaclip_spw0_ALMAe9.image.com
 file_list = [spectuner.CubeItem(line=f'{cube}', continuum=f'{cont}')
              for cube, cont in zip(cubes, continuum)]
 pipline = spectuner.CubePipeline(
-    noise_factor_local=6.,
+    noise_factor_local=4.,
     number_cut=3,
     v_LSR=-5.1,
 )
