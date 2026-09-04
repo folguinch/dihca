@@ -33,8 +33,10 @@ def get_stats(data, unit):
     print(f'Median: {median:.3e}')
     print(f'Total clipped: {total_clipped:.3e} +/- {err_clip:.1e}')
     print(f'Data size: {data.size}')
-    print(f'Total mask data: {np.sum(data.mask)}')
-    print(f'Total mask clipped: {np.sum(clipped_data.mask)}')
+    print((f'Total mask data: {np.sum(data.mask)}' 
+           f' (valid data: {np.sum(~data.mask)})'))
+    print((f'Total mask clipped: {np.sum(clipped_data.mask)}'
+           f' (valid data: {np.sum(~clipped_data.mask)})'))
 
     return total, mean, median, total_clipped, err_total, std, err_clip
 
@@ -80,23 +82,23 @@ def infall_rate(masses, gradient, distance):
           ir4_err.to(u.M_sun/u.yr))
 
 regions = Path('../../regions')
-results = Path('../../../spectuner/pixel-pixel/CH3OH_fit/CH3OH_v0/N_tot.fits')
-methanol_mask = Path('../../../results/NGC_6334_I_N/c5c8c9/per_hot_core')
+results = Path('../../../clean_contsub_robust1_big_mosaic/spectuner/CH3OH/N_tot.fits')
+#methanol_mask = Path('../../../results/NGC_6334_I_N/c5c8c9/per_hot_core')
 
 #sources = {'ALMAe9': 414.8337809 * u.km/u.s/u.pc}
-sources = {'ALMAe9': 2.7 * u.km/u.s/u.arcsec,
-           'ALMAe14': 2.6 * u.km/u.s/u.arcsec}
+sources = {'ALMAe9': 3.2 * u.km/u.s/u.arcsec,
+           'ALMAe14': 3.4 * u.km/u.s/u.arcsec}
 distance = 1.35 * u.kpc
-abundance = 1E5
+abundance = 1E6
 img = fits.open(results)[0]
 unit = u.Unit(img.header['BUNIT'])
 print(img.data.shape[-2:])
 wcs = WCS(img, naxis=2)
 pixarea = wcs.proj_plane_pixel_area().to(u.sr)
 
-methanol_mask = methanol_mask / 'cold_methanol_5sigma_mask.fits'
-methanol_mask = fits.open(methanol_mask)[0].data
-methanol_mask = methanol_mask < 0.5
+#methanol_mask = methanol_mask / 'cold_methanol_5sigma_mask.fits'
+#methanol_mask = fits.open(methanol_mask)[0].data
+#methanol_mask = methanol_mask < 0.5
 
 for src, gradient in sources.items():
     print(f'Source: {src}')
@@ -106,6 +108,7 @@ for src, gradient in sources.items():
 
     mask = pix_reg.to_mask().to_image(img.data.shape[-2:])
     masked_data = np.ma.array(img.data, mask=~mask.astype(bool))
+    masked_data = np.ma.masked_invalid(masked_data)
     
     print('Using region mask:')
     estimates = get_stats(masked_data, unit)

@@ -11,12 +11,14 @@ import numpy as np
 
 # Constants
 regions = Path('../../regions')
-results = Path('../../../spectuner/pixel-pixel/CH3OH_fit/CH3OH_v0/T_ex.fits')
+results = Path('../../../clean_contsub_robust1_big_mosaic/spectuner/CH3OH/T_ex.fits')
+continuum = Path('../../../continuum/NGC6334_concat_cont_avg_hogbom_robust0.5.image.pbcor.fits')
 kappa = 0.24 * u.cm**2 / u.g
 Rdg = 0.01
 mH = 1.008 * u.u
 mu = 2.8
 wav = 1.33 * u.mm
+freq = 226.0511 * u.GHz
 
 def thin_mass(fnu, temp, dist):
     # Calculate mass
@@ -114,18 +116,36 @@ distance = 1.35 * u.kpc
 beam = Beam(major=0.0366206 * u.arcsec, minor=0.0253837 * u.arcsec,
             pa=54.6589 * u.deg)
 
+# Temperature map
 temp_map = fits.open(results)[0]
 unit = u.Unit(temp_map.header['BUNIT'])
 wcs = WCS(temp_map, naxis=2)
 
+# Continuum map
+cont_map = fits.open(continuum)[0]
+bunit = u.Unit(cont_map.header['BUNIT'])
+wcs_cont = WCS(cont_map, naxis=2)
+
 for src, info in sources.items():
+    # Read region
     print(f'Source: {src}')
     region = regions / info['region']
     reg = Regions.read(region, format='crtf')[0]
     pix_reg = reg.to_pixel(wcs)
 
+    # Make mask
     mask = pix_reg.to_mask().to_image(temp_map.data.shape[-2:])
     masked_data = np.ma.array(temp_map.data, mask=~mask.astype(bool))
+
+    # Brightness temperature
+    pix_reg = reg.to_pixel(wcs_cont)
+    mask = pix_reg.to_mask().to_image(cont_map.data.shape[-2:])
+    masked_cont = np.ma.array(np.squeeze(cont_map.data),
+                              mask=~mask.astype(bool))
+    fpeak = np.ma.max(masked_cont) * bunit
+    #tbr = (info['fpeak']/u.beam).to(u.K,
+    #                                u.brightness_temperature(freq, beam))
+    tbr = fpeak.to(u.K, u.brightness_temperature(freq, beam))
     
     print('Using region mask:')
     mean_temp = np.ma.mean(masked_data) * unit
@@ -137,6 +157,14 @@ for src, info in sources.items():
     print(f'Optically thin mass: {mass}')
     print(f'Corrected mass: {mass_corr}')
     print(f'Optical depth: {tau_peak}')
+    mass_corr, mass, tau_peak = corr_mass(info['fnu'], fpeak * u.beam,
+                                          tbr, beam, distance)
+    print('Using brightness temperature:')
+    print(f'Brightness temperature: {tbr}')
+    print(f'Optically thin mass: {mass}')
+    print(f'Corrected mass: {mass_corr}')
+    print(f'Optical depth: {tau_peak}')
+
 
     print('-' * 80)
 
