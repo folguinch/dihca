@@ -1,0 +1,3 @@
+#CRTFv0 CASA Region Text Format version 0
+symbol [[260.22863365deg, -35.75178520deg], s] coord=ICRS, linewidth=2, linestyle=-, symsize=1, symthick=1, color=2ee6d6, font=Helvetica, fontsize=10, fontstyle=bold, usetex=false
+symbol [[260.22859072deg, -35.75171287deg], s] coord=ICRS, linewidth=2, linestyle=-, symsize=1, symthick=1, color=2ee6d6, font=Helvetica, fontsize=10, fontstyle=bold, usetex=false
