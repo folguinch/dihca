@@ -6,7 +6,7 @@ from tile_plotter.plotter import plotter
 
 from common_paths import CONFIGS, FIGURES
 
-SKIP = [2, 1, 3, 5, 4] 
+SKIP = [1, 3, 5, 4, 6] 
 PLOT_TYPE = 'papers'
 #PLOT_TYPE = 'posters'
 STEPS = {
