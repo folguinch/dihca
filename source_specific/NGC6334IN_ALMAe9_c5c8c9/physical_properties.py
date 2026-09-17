@@ -1,3 +1,4 @@
+"""Calculate physical properties from continuum."""
 from pathlib import Path
 
 from astropy.io import fits

@@ -1,3 +1,4 @@
+"""Calculate inflows properties."""
 from pathlib import Path
 
 import numpy as np
@@ -7,6 +8,14 @@ from astropy.wcs import WCS
 from regions import Regions
 from astropy.stats import sigma_clip
 
+regions = Path('../../regions')
+results = Path('../../../clean_contsub_robust1_big_mosaic/spectuner/CH3OH/')
+colden_maps = ['N_tot.fits', 'N_tot_masked.fits', 'N_tot_masked_filtered.fits']
+#sources = {'ALMAe9': 414.8337809 * u.km/u.s/u.pc}
+sources = {'ALMAe9': 3.2 * u.km/u.s/u.arcsec,
+           'ALMAe14': 3.4 * u.km/u.s/u.arcsec}
+distance = 1.35 * u.kpc
+abundances = np.array([1E5, 1E6])
 mu = 2.8
 mH = (1.008 * u.u).cgs
 
@@ -81,42 +90,32 @@ def infall_rate(masses, gradient, distance):
     print(f'From clipped: ', ir4.to(u.M_sun/u.yr), '+/-',
           ir4_err.to(u.M_sun/u.yr))
 
-regions = Path('../../regions')
-results = Path('../../../clean_contsub_robust1_big_mosaic/spectuner/CH3OH/N_tot.fits')
-#methanol_mask = Path('../../../results/NGC_6334_I_N/c5c8c9/per_hot_core')
+for colden_map in colden_maps:
+    print(f'Working with map: {colden_map}')
+    img = fits.open(results / colden_map)[0]
+    unit = u.Unit(img.header['BUNIT'])
+    wcs = WCS(img, naxis=2)
+    pixarea = wcs.proj_plane_pixel_area().to(u.sr)
 
-#sources = {'ALMAe9': 414.8337809 * u.km/u.s/u.pc}
-sources = {'ALMAe9': 3.2 * u.km/u.s/u.arcsec,
-           'ALMAe14': 3.4 * u.km/u.s/u.arcsec}
-distance = 1.35 * u.kpc
-abundance = 1E6
-img = fits.open(results)[0]
-unit = u.Unit(img.header['BUNIT'])
-print(img.data.shape[-2:])
-wcs = WCS(img, naxis=2)
-pixarea = wcs.proj_plane_pixel_area().to(u.sr)
+    for src, gradient in sources.items():
+        print(f'Source: {src}')
+        region = regions / f'NGC6334IN_{src}in_slit.crtf'
+        reg = Regions.read(region, format='crtf')[0]
+        pix_reg = reg.to_pixel(wcs)
 
-#methanol_mask = methanol_mask / 'cold_methanol_5sigma_mask.fits'
-#methanol_mask = fits.open(methanol_mask)[0].data
-#methanol_mask = methanol_mask < 0.5
+        mask = pix_reg.to_mask().to_image(img.data.shape[-2:])
+        masked_data = np.ma.array(img.data, mask=~mask.astype(bool))
+        masked_data = np.ma.masked_invalid(masked_data)
+        
+        print('Using region mask:')
+        estimates = get_stats(masked_data, unit)
+        masses = mass_from_colden(estimates,
+                                  pixarea,
+                                  np.sum(mask),
+                                  distance,
+                                  abundances)
+        infall_rate(masses, gradient, distance)
 
-for src, gradient in sources.items():
-    print(f'Source: {src}')
-    region = regions / f'NGC6334IN_{src}in_slit.crtf'
-    reg = Regions.read(region, format='crtf')[0]
-    pix_reg = reg.to_pixel(wcs)
-
-    mask = pix_reg.to_mask().to_image(img.data.shape[-2:])
-    masked_data = np.ma.array(img.data, mask=~mask.astype(bool))
-    masked_data = np.ma.masked_invalid(masked_data)
-    
-    print('Using region mask:')
-    estimates = get_stats(masked_data, unit)
-    masses = mass_from_colden(estimates, pixarea, np.sum(mask), distance,
-                              abundance)
-    infall_rate(masses, gradient, distance)
-
-    print('-' * 80)
-
-
+        print('-' * 80)
+    print('=' * 80)
 
