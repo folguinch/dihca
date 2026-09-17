@@ -60,7 +60,7 @@ SPLIT_MOLS = ('SO', 'SiO')
 #SOURCES = WITH_K8
 #SOURCES = ('G333.23-0.06_alma3b', )
 SOURCES = {
-    'NGC_6334_I_N': ('9in', '14in'),
+    'NGC_6334_I_N': ('9in',),
     #'NGC_6334_I_N': (9, ), #'9in', '14in'),
 }
 
