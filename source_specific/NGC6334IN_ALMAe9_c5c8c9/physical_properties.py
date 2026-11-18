@@ -12,7 +12,8 @@ import numpy as np
 
 # Constants
 regions = Path('../../regions')
-results = Path('../../../clean_contsub_robust1_big_mosaic/spectuner/CH3OH/T_ex.fits')
+results = Path('../../../clean_contsub_robust1_big_mosaic/spectuner/CH3OH')
+temp_maps = ['T_ex.fits', 'T_ex_masked_filtered.fits']
 continuum = Path('../../../continuum/NGC6334_concat_cont_avg_hogbom_robust0.5.image.pbcor.fits')
 kappa = 0.24 * u.cm**2 / u.g
 Rdg = 0.01
@@ -113,59 +114,63 @@ sources = {
     },
 }
 
-distance = 1.35 * u.kpc
-beam = Beam(major=0.0366206 * u.arcsec, minor=0.0253837 * u.arcsec,
-            pa=54.6589 * u.deg)
+if __name__ == '__main__':
+    distance = 1.35 * u.kpc
+    # Continuum beam
+    beam = Beam(major=0.0366206 * u.arcsec, minor=0.0253837 * u.arcsec,
+                pa=54.6589 * u.deg)
 
-# Temperature map
-temp_map = fits.open(results)[0]
-unit = u.Unit(temp_map.header['BUNIT'])
-wcs = WCS(temp_map, naxis=2)
+    # Continuum map
+    cont_map = fits.open(continuum)[0]
+    bunit = u.Unit(cont_map.header['BUNIT'])
+    wcs_cont = WCS(cont_map, naxis=2)
 
-# Continuum map
-cont_map = fits.open(continuum)[0]
-bunit = u.Unit(cont_map.header['BUNIT'])
-wcs_cont = WCS(cont_map, naxis=2)
+    for tmap in temp_maps:
+        # Temperature map
+        temp_map = fits.open(results / tmap)[0]
+        unit = u.Unit(temp_map.header['BUNIT'])
+        wcs = WCS(temp_map, naxis=2)
+        print(f'Temperature map: {tmap}')
 
-for src, info in sources.items():
-    # Read region
-    print(f'Source: {src}')
-    region = regions / info['region']
-    reg = Regions.read(region, format='crtf')[0]
-    pix_reg = reg.to_pixel(wcs)
+        for src, info in sources.items():
+            # Read region
+            print(f'Source: {src}')
+            region = regions / info['region']
+            reg = Regions.read(region, format='crtf')[0]
+            pix_reg = reg.to_pixel(wcs)
 
-    # Make mask
-    mask = pix_reg.to_mask().to_image(temp_map.data.shape[-2:])
-    masked_data = np.ma.array(temp_map.data, mask=~mask.astype(bool))
+            # Make mask
+            mask = pix_reg.to_mask().to_image(temp_map.data.shape[-2:])
+            masked_data = np.ma.array(temp_map.data, mask=~mask.astype(bool))
+            masked_data = np.ma.masked_invalid(masked_data)
 
-    # Brightness temperature
-    pix_reg = reg.to_pixel(wcs_cont)
-    mask = pix_reg.to_mask().to_image(cont_map.data.shape[-2:])
-    masked_cont = np.ma.array(np.squeeze(cont_map.data),
-                              mask=~mask.astype(bool))
-    fpeak = np.ma.max(masked_cont) * bunit
-    #tbr = (info['fpeak']/u.beam).to(u.K,
-    #                                u.brightness_temperature(freq, beam))
-    tbr = fpeak.to(u.K, u.brightness_temperature(freq, beam))
-    
-    print('Using region mask:')
-    mean_temp = np.ma.mean(masked_data) * unit
-    median_temp = np.ma.median(masked_data) * unit
-    print(f'Mean temperature: {mean_temp}')
-    print(f'Median temperature: {median_temp}')
-    mass_corr, mass, tau_peak = corr_mass(info['fnu'], info['fpeak'],
-                                          median_temp, beam, distance)
-    print(f'Optically thin mass: {mass}')
-    print(f'Corrected mass: {mass_corr}')
-    print(f'Optical depth: {tau_peak}')
-    mass_corr, mass, tau_peak = corr_mass(info['fnu'], fpeak * u.beam,
-                                          tbr, beam, distance)
-    print('Using brightness temperature:')
-    print(f'Brightness temperature: {tbr}')
-    print(f'Optically thin mass: {mass}')
-    print(f'Corrected mass: {mass_corr}')
-    print(f'Optical depth: {tau_peak}')
+            # Brightness temperature
+            pix_reg = reg.to_pixel(wcs_cont)
+            mask = pix_reg.to_mask().to_image(cont_map.data.shape[-2:])
+            masked_cont = np.ma.array(np.squeeze(cont_map.data),
+                                      mask=~mask.astype(bool))
+            fpeak = np.ma.max(masked_cont) * bunit
+            tbr = fpeak.to(u.K, u.brightness_temperature(freq, beam))
+            
+            print('Using region mask:')
+            mean_temp = np.ma.mean(masked_data) * unit
+            median_temp = np.ma.median(masked_data) * unit
+            print(f'Mean temperature: {mean_temp}')
+            print(f'Median temperature: {median_temp}')
+            mass_corr, mass, tau_peak = corr_mass(info['fnu'], info['fpeak'],
+                                                  median_temp, beam, distance)
+            print(f'Optically thin mass: {mass}')
+            print(f'Corrected mass: {mass_corr}')
+            print(f'Optical depth: {tau_peak}')
+            mass_corr, mass, tau_peak = corr_mass(info['fnu'], fpeak * u.beam,
+                                                  tbr, beam, distance)
+            print('Using brightness temperature:')
+            print(f'Brightness temperature: {tbr}')
+            print(f'Optically thin mass: {mass}')
+            print(f'Corrected mass: {mass_corr}')
+            print(f'Optical depth: {tau_peak}')
 
 
-    print('-' * 80)
+            print('-' * 80)
+        print('=' * 80)
 

@@ -5,19 +5,34 @@ import numpy as np
 import astropy.units as u
 from astropy.io import fits
 from astropy.wcs import WCS
+from radio_beam import Beam
 from regions import Regions
 from astropy.stats import sigma_clip
 
+from physical_properties import thin_mass
+
 regions = Path('../../regions')
+continuum = Path('../../../continuum/NGC6334_concat_cont_avg_hogbom_robust0.5.image.pbcor.fits')
 results = Path('../../../clean_contsub_robust1_big_mosaic/spectuner/CH3OH/')
 colden_maps = ['N_tot.fits', 'N_tot_masked.fits', 'N_tot_masked_filtered.fits']
 #sources = {'ALMAe9': 414.8337809 * u.km/u.s/u.pc}
 sources = {'ALMAe9': 3.2 * u.km/u.s/u.arcsec,
            'ALMAe14': 3.4 * u.km/u.s/u.arcsec}
+slits = {
+    'NGC6334IN_ALMAe9in_slit_0.1x1.0.crtf': 'ALMAe9',
+    'NGC6334IN_ALMAe9in_slit_0.15x1.0.crtf': 'ALMAe9',
+    'NGC6334IN_ALMAe9in_slit_0.2x0.7_offset.crtf': 'ALMAe9',
+    'NGC6334IN_ALMAe14in_slit_0.1x0.7.crtf': 'ALMAe14',
+    'NGC6334IN_ALMAe14in_slit_0.15x1.0.crtf': 'ALMAe14',
+    'NGC6334IN_ALMAe14in_slit_0.2x1.0.crtf': 'ALMAe14',
+}
 distance = 1.35 * u.kpc
 abundances = np.array([1E5, 1E6])
 mu = 2.8
 mH = (1.008 * u.u).cgs
+cont_beam = Beam(major=0.0366206 * u.arcsec, minor=0.0253837 * u.arcsec,
+                 pa=54.6589 * u.deg)
+thresh_per_beam = 3 * 41 * u.uJy
 
 def get_stats(data, unit):
     total = np.ma.sum(data) * unit
@@ -90,6 +105,11 @@ def infall_rate(masses, gradient, distance):
     print(f'From clipped: ', ir4.to(u.M_sun/u.yr), '+/-',
           ir4_err.to(u.M_sun/u.yr))
 
+# Read continuum
+cont_map = fits.open(continuum)[0]
+wcs_cont = WCS(cont_map, naxis=2)
+thresh_per_pix = thresh_per_beam / cont_beam.pixels_per_beam(wcs_cont)
+
 for colden_map in colden_maps:
     print(f'Working with map: {colden_map}')
     img = fits.open(results / colden_map)[0]
@@ -97,15 +117,24 @@ for colden_map in colden_maps:
     wcs = WCS(img, naxis=2)
     pixarea = wcs.proj_plane_pixel_area().to(u.sr)
 
-    for src, gradient in sources.items():
+    for slit, src in slits.items():
+        # Load data
         print(f'Source: {src}')
-        region = regions / f'NGC6334IN_{src}in_slit.crtf'
+        print(f'Slit: {slit}')
+        gradient = sources[src]
+        region = regions / slit
         reg = Regions.read(region, format='crtf')[0]
         pix_reg = reg.to_pixel(wcs)
 
+        # Mask data
         mask = pix_reg.to_mask().to_image(img.data.shape[-2:])
         masked_data = np.ma.array(img.data, mask=~mask.astype(bool))
         masked_data = np.ma.masked_invalid(masked_data)
+
+        # Mass from continuum
+        total_flux = np.sum(~masked_data.mask) * thresh_per_pix
+        cont_mass = thin_mass(total_flux, 120*u.K, distance)
+        print(f'Continuum mass: {cont_mass}')
         
         print('Using region mask:')
         estimates = get_stats(masked_data, unit)
