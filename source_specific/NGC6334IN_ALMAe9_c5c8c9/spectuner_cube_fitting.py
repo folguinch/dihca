@@ -26,8 +26,8 @@ config.set_inference_model(
 )
 
 # Set the species to fit
-species = ['CH3OH;v=0;']
-#species = ["CH3CN;v=0;", "C-13-H3CN;v=0;"]
+#species = ['CH3OH;v=0;']
+species = ["CH3CN;v=0;", "C-13-H3CN;v=0;"]
 config.set_pixel_by_pixel_fitting(
     species=species,
     loss_fn='chi2',
