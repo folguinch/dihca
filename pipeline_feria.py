@@ -97,7 +97,9 @@ def plot_autocorrelation(autocorr: Sequence,
     plt.plot(n, n / 100.0, '--k')
     plt.plot(n, y)
     plt.xlim(0, n.max())
-    plt.ylim(0, y.max() + 0.1 * (y.max() - y.min()))
+    ymin = np.nanmin(y)
+    ymax = np.nanmax(y)
+    plt.ylim(0, ymax + 0.1 * (ymax - ymin))
     plt.xlabel('Number of steps')
     plt.ylabel(r'Mean $\hat{\tau}$')
     plt.savefig(outdir / 'autocorrelation_time.png')
@@ -205,6 +207,7 @@ def calc_mcmc(params_ranges: Dict[str, Tuple[float, float]],
         old_tau = np.inf
 
     # Run MCMC
+    #sampler = backend
     with Pool(ncore) as pool:
         for i in range(maxiter):
             print(f'Iteration {i+1}')
@@ -348,7 +351,7 @@ def from_model_cube(cmdargs: argparse.Namespace):
     
     for cube in args.cubes:
         print(f'Working on cube: {cube}')
-        _ = pv_products(cube, obs, save_products=True,
+        _ = pv_products(Path(cube), obs, save_products=True,
                         is_regrid=args.is_regrid, get_max_map=False)
 
 if __name__ == '__main__':
@@ -401,11 +404,11 @@ if __name__ == '__main__':
     # Calculate additional images
     postproc.add_argument('--is_regrid', action='store_true',
                           help='Are the input cubes regrided?')
-    postproc.add_argument('config', nargs=1, default=None,
-                          help='Configuration files')
-    postproc.add_argument('cubes', nargs='+', default=None,
+    #postproc.add_argument('--config', nargs=1, default=None,
+    #                      help='Configuration files')
+    postproc.add_argument('--cubes', nargs=1, default=None, type=str,
                           help='Model cubes')
-    postproc.set_defaults(func=feria_fit)
+    postproc.set_defaults(func=from_model_cube)
 
     # Process arguments
     args = parser.parse_args(sys.argv[1:])
